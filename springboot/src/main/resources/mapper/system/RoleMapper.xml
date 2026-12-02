@@ -33,6 +33,16 @@
         where role_id = #{roleId}
     </select>
 
+    <!-- 根据角色ID集合批量查询角色 -->
+    <select id="selectRolesByIds" resultMap="RoleResult">
+        select role_id, role_name, role_sort, create_time, data_scope
+        from role
+        where role_id in
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+    </select>
+
     <!-- 新增角色信息 -->
     <insert id="insertRole" parameterType="Role" useGeneratedKeys="true" keyProperty="roleId">
         insert into role

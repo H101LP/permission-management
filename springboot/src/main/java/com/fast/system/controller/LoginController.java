@@ -9,6 +9,7 @@ import com.fast.system.mapper.UserRoleMapper;
 import com.fast.system.service.IPermCacheService;
 import com.fast.system.service.IRoleService;
 import com.fast.system.service.IUserService;
+import com.fast.system.service.RoleScopeResolver;
 import io.jsonwebtoken.Claims;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -48,6 +49,9 @@ public class LoginController extends BaseController {
     /* 角色服务 */
     @Resource
     private IRoleService roleService;
+    /** 多角色数据范围合并策略 */
+    @Resource
+    private RoleScopeResolver roleScopeResolver;
     /** token 黑名单（登出主动失效） */
     @Resource
     private TokenBlacklistService tokenBlacklistService;
@@ -115,10 +119,10 @@ public class LoginController extends BaseController {
         //判断是否为管理员级别
         loginUser.setAdmin(user.getUserId() != null && user.getUserId() == 1L);
 
-        // 数据范围在 createToken 之前赋值
-        Long roleId = userRoleMapper.selectRoleIdByUserId(user.getUserId());
-        Role role = roleId == null ? null : roleService.selectRoleById(roleId);
-        loginUser.setDataScope(role == null || role.getDataScope() == null ? 1 : role.getDataScope());
+        // 数据范围在 createToken 之前赋值：多角色取最严格组合，无角色按本部门（fail-close）
+        List<Long> roleIds = userRoleMapper.selectRoleIdsByUserId(user.getUserId());
+        List<Role> roles = roleService.selectRolesByIds(roleIds);
+        loginUser.setDataScope(roleScopeResolver.resolve(roles));
 
         permCacheService.evictByUserId(user.getUserId());
 

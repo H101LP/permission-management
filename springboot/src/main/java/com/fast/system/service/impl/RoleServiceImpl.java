@@ -41,6 +41,19 @@ public class RoleServiceImpl implements IRoleService {
     public Role selectRoleById(Long roleId) {
         return roleMapper.selectRoleById(roleId);
     }
+
+    /**
+     * 根据角色ID集合批量查询角色
+     * <p>空集合必须在这里挡住：传给 {@code <foreach>} 会生成 {@code in ()}，
+     * MySQL 直接语法错误，而不是返回空结果。</p>
+     */
+    @Override
+    public List<Role> selectRolesByIds(List<Long> roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return roleMapper.selectRolesByIds(roleIds);
+    }
     /**
      * 新增角色信息
      * @param role 角色信息

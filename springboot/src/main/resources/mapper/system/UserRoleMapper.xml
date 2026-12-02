@@ -22,9 +22,12 @@
             #{userId}
         </foreach>
     </delete>
-    <!-- 根据用户ID查询角色ID -->
-    <select id="selectRoleIdByUserId" resultType="java.lang.Long">
-        select role_id from user_role where user_id = #{userId}
+    <!-- 根据用户ID查询角色ID（多角色返回多行；order by 保证结果稳定可复现） -->
+    <select id="selectRoleIdsByUserId" resultType="java.lang.Long">
+        select role_id
+        from user_role
+        where user_id = #{userId}
+        order by role_id
     </select>
     <!-- 根据角色ID查询用户ID -->
     <select id="selectUserIdsByRoleId" resultType="java.lang.Long">

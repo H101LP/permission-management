@@ -26,15 +26,15 @@ public class MenuServiceImpl implements IMenuService {
      */
     @Override
     public List<Menu> selectMenuList(Menu menu, Long userId) {
-       //根据用户ID查询对应的角色信息
-        Long roleId = userRoleMapper.selectRoleIdByUserId(userId);
-        //管理员显示所有菜单信息
-        if(Objects.equals(roleId, RoleIdConstants.ADMIN_ROLE_ID)){
-           return menuMapper.selectMenuListByUserId(menu);
-        }else {
-            menu.setUserId(userId);
+        // 多角色：只要角色集合里包含管理员角色，就按管理员分支处理
+        List<Long> roleIds = userRoleMapper.selectRoleIdsByUserId(userId);
+        if (roleIds != null && roleIds.contains(RoleIdConstants.ADMIN_ROLE_ID)) {
+            // 管理员看全量：清掉前端可能传入的 userId，避免被查询参数收窄
+            menu.setUserId(null);
             return menuMapper.selectMenuListByUserId(menu);
         }
+        menu.setUserId(userId);
+        return menuMapper.selectMenuListByUserId(menu);
     }
 
     /**
@@ -158,10 +158,9 @@ public class MenuServiceImpl implements IMenuService {
         Menu menu = new Menu();
         List<Menu> menus;
         //1判断用户身份 获取对应平铺的菜单列表数据
-        //根据用户ID查询对应的角色信息
-        Long roleId = userRoleMapper.selectRoleIdByUserId(userId);
-        //管理员显示所有菜单信息
-        if(Objects.equals(roleId, RoleIdConstants.ADMIN_ROLE_ID)){
+        // 多角色：只要角色集合里包含管理员角色，就返回全量菜单
+        List<Long> roleIds = userRoleMapper.selectRoleIdsByUserId(userId);
+        if (roleIds != null && roleIds.contains(RoleIdConstants.ADMIN_ROLE_ID)) {
             menus =  menuMapper.selectMenuListByUserId(new Menu());
         }else {
             menu.setUserId(userId);

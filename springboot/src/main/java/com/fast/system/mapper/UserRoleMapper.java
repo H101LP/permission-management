@@ -33,11 +33,11 @@ public interface UserRoleMapper {
     int deleteUserRoles(Long[] userIds);
 
     /**
-     * 根据用户ID查询角色ID
-      * @param userId 用户ID
-     * @return 角色ID
+     * 根据用户ID查询全部角色ID（多角色返回多行）
+     * @param userId 用户ID
+     * @return 角色ID列表，无角色时返回空列表
      */
-    Long selectRoleIdByUserId(Long userId);
+    List<Long> selectRoleIdsByUserId(Long userId);
     /**
      * 根据角色ID查询绑定该角色的所有用户ID
      */

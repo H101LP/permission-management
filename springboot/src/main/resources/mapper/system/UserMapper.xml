@@ -26,13 +26,20 @@
         select user_id,user_name,sex,avatar,password,create_time,dept_id,status
         from user where user_name = #{userName}
     </select>
-    <!-- 根据用户ID查询用户 -->
+    <!-- 根据用户ID查询用户
+         注意：user_role 是 (user_id, role_id) 复合主键，一人可以绑多个角色。
+         这里不能 left join user_role —— 多角色会查出多行，selectOne 直接抛
+         TooManyResultsException（登录后权限缓存重建、用户详情、个人中心都会踩到）。
+         改成 LIMIT 1 子查询取「第一个角色」，与 selectUserList 的口径保持一致。 -->
     <select id="selectByUserUserId" resultMap="UserResult" parameterType="Long">
         select u.user_id,u.user_name,u.sex,u.avatar,u.password,u.create_time
-             ,u.dept_id,u.status,u.update_time,ur.role_id,r.role_name
+             ,u.dept_id,u.status,u.update_time
+             ,(select ur.role_id from user_role ur
+                where ur.user_id = u.user_id order by ur.role_id limit 1) as role_id
+             ,(select r.role_name from user_role ur
+                inner join role r on ur.role_id = r.role_id
+                where ur.user_id = u.user_id order by r.role_id limit 1) as role_name
         from user u
-        left join user_role ur on u.user_id = ur.user_id
-        left join role r on ur.role_id = r.role_id
         where u.user_id = #{userId}
     </select>
     <!--查询用户列表-->

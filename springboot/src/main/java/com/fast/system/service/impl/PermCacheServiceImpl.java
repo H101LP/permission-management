@@ -9,6 +9,7 @@ import com.fast.system.mapper.UserMapper;
 import com.fast.system.mapper.UserRoleMapper;
 import com.fast.system.service.IMenuService;
 import com.fast.system.service.IPermCacheService;
+import com.fast.system.service.RoleScopeResolver;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
@@ -53,6 +54,9 @@ public class PermCacheServiceImpl implements IPermCacheService {
     private UserMapper userMapper;
     @Resource
     private RoleMapper roleMapper;
+    /** 多角色数据范围合并策略 */
+    @Resource
+    private RoleScopeResolver roleScopeResolver;
 
     @Value("${perm.cache.ttl-seconds:18000}")
     private long ttlSeconds;
@@ -143,14 +147,17 @@ public class PermCacheServiceImpl implements IPermCacheService {
         vo.setRouters(routers == null ? new ArrayList<>() : routers);
 
         // 部门 + 数据范围：取值口径与 LoginController 登录时保持一致
-        // （登录时 deptId 取 user.dept_id，dataScope 取该角色 data_scope，角色为空按 1 处理）。
+        // 多角色取最严格组合，无角色按本部门（fail-close）。
         // 放进缓存的目的：管理员改某人部门/角色后，下一个请求就能按新值过滤，
         // 不必等对方重新登录——JWT 里的 deptId 是签发时快照，不会自己变。
         User dbUser = userMapper.selectByUserUserId(userId);
         vo.setDeptId(dbUser == null ? null : dbUser.getDeptId());
-        Long roleId = userRoleMapper.selectRoleIdByUserId(userId);
-        Role dbRole = roleId == null ? null : roleMapper.selectRoleById(roleId);
-        vo.setDataScope(dbRole == null || dbRole.getDataScope() == null ? 1 : dbRole.getDataScope());
+        List<Long> roleIds = userRoleMapper.selectRoleIdsByUserId(userId);
+        // 空集合必须挡住：直接传给 <foreach> 会生成 "in ()"，MySQL 报语法错误
+        List<Role> roles = (roleIds == null || roleIds.isEmpty())
+                ? List.<Role>of()
+                : roleMapper.selectRolesByIds(roleIds);
+        vo.setDataScope(roleScopeResolver.resolve(roles));
 
         // 用户查不到任何权限和菜单 → 视为空值（60 秒短缓存）
         vo.setEmpty(vo.getPerms().isEmpty() && vo.getRouters().isEmpty());

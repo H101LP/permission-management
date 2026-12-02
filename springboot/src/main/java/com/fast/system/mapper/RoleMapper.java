@@ -2,6 +2,7 @@ package com.fast.system.mapper;
 
 import com.fast.system.domain.Role;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -23,6 +24,13 @@ public interface RoleMapper {
      * @return
      */
     Role selectRoleById(Long roleId);
+
+    /**
+     * 根据角色ID集合批量查询角色
+     * @param roleIds 角色ID集合，调用方保证非空
+     * @return 角色列表
+     */
+    List<Role> selectRolesByIds(@Param("roleIds") List<Long> roleIds);
 
     /**
      * 新增角色信息

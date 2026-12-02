@@ -20,6 +20,13 @@ public interface IRoleService {
       * @return 角色信息
      */
     Role selectRoleById(Long roleId);
+
+    /**
+     * 根据角色ID集合批量查询角色
+     * @param roleIds 角色ID集合，null 或空集合返回空列表
+     * @return 角色列表
+     */
+    List<Role> selectRolesByIds(List<Long> roleIds);
     /**
      * 新增角色信息
      * @param role 角色信息
